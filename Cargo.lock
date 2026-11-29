@@ -1539,8 +1539,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-desktop"
-version = "0.17.1"
-source = "git+https://github.com/crmne/fastframe?tag=v0.17.1#d5ae46d52f055ec8942765f64be4207c8c7c75bf"
+version = "0.18.0"
+source = "git+https://github.com/crmne/fastframe?tag=v0.18.0#86f5438403e81f5f84c7fab8331d59a27210c571"
 dependencies = [
  "log",
  "mac-usernotifications",
@@ -1556,15 +1556,15 @@ dependencies = [
 
 [[package]]
 name = "fastframe-now-playing"
-version = "0.17.1"
-source = "git+https://github.com/crmne/fastframe?tag=v0.17.1#d5ae46d52f055ec8942765f64be4207c8c7c75bf"
+version = "0.18.0"
+source = "git+https://github.com/crmne/fastframe?tag=v0.18.0#86f5438403e81f5f84c7fab8331d59a27210c571"
 dependencies = [
  "fastframe-desktop",
  "log",
  "mpris-server",
  "souvlaki",
  "tokio",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
