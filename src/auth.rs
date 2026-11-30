@@ -305,7 +305,7 @@ pub fn import_error(stderr: &str) -> String {
         .map(str::trim)
         .find(|l| {
             (l.starts_with("WARNING:") || l.starts_with("ERROR:") || l.contains("could not be decrypted"))
-                && !l.contains("Unsupported URL")
+                && !l.contains("file:// URLs are disabled")
                 && !l.contains("Falling back on generic")
         })
         .map(short_error)
@@ -634,7 +634,7 @@ mod tests {
             ERROR: Unsupported URL: https://music.youtube.com/\n\
             raise UnsupportedError(url)\n";
         assert_eq!(import_error(stderr), "WARNING: cannot decrypt v11 cookies: no key found");
-        let clean = "Extracted 40 cookies from firefox\nERROR: Unsupported URL: https://music.youtube.com/\n";
+        let clean = "Extracted 40 cookies from firefox\nERROR: file:// URLs are disabled by default in yt-dlp for security reasons.\n";
         assert_eq!(import_error(clean), "not signed in to YouTube");
     }
 
