@@ -1,7 +1,7 @@
 # Vendored from https://github.com/crmne/fastframe tag v0.14.0
 # (dfd2db7bc6a5ae0c62a98383c84235f64da2cace).
 # Upstream v0.14.0 still depends on egui 0.36.2, and `install` / `Icon::image`
-# use that crate's types. This copy depends on egui 0.37 so it matches ytmfast.
+# use that crate's types. This copy depends on egui 0.38 so it matches ytmfast.
 # Rust and SVG sources are the v0.14.0 tag unchanged. License: MIT AND ISC
 # (see LICENSE and icons/lucide/LICENSE.txt).
 
@@ -22,4 +22,4 @@ include = ["src", "icons", "tests", "README.md", "Cargo.toml", "LICENSE"]
 publish = false
 
 [dependencies]
-egui = { version = "0.37", default-features = false }
+egui = { version = "0.38", default-features = false }
