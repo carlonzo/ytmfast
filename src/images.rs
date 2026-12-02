@@ -465,7 +465,7 @@ impl ImageLoader for ImageCache {
         lock(&self.inner.scaled)
             .values()
             .map(|entry| match entry {
-                Poll::Ready(Ok(image)) => image.pixels.len() * std::mem::size_of::<egui::Color32>(),
+                Poll::Ready(Ok(image)) => image.pixels().len() * std::mem::size_of::<egui::Color32>(),
                 Poll::Ready(Err(err)) => err.len(),
                 Poll::Pending => 0,
             })
