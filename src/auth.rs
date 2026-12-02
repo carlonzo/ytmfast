@@ -17,6 +17,8 @@ pub struct BrowserProfile {
     pub browser: &'static str,
     pub profile: Option<PathBuf>,
     pub label: String,
+    /// macOS privacy (TCC) refused us the browser's data dir or cookie DB.
+    pub blocked: bool,
 }
 
 /// Outcome of trying one profile during a scan.
@@ -58,6 +60,38 @@ fn firefox_roots(home: &Path, config: &Path) -> Vec<PathBuf> {
     }
 }
 
+/// True when macOS privacy refused the access. TCC answers EPERM, which
+/// `io::ErrorKind` folds into `PermissionDenied`.
+fn denied<T>(r: std::io::Result<T>) -> bool {
+    cfg!(target_os = "macos") && matches!(r, Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied)
+}
+
+/// macOS app name of a browser, as System Settings lists it.
+fn mac_app_name(browser: &str) -> &'static str {
+    match browser {
+        "chrome" => "Google Chrome",
+        "brave" => "Brave Browser",
+        "chromium" => "Chromium",
+        "firefox" => "Firefox",
+        _ => "Safari",
+    }
+}
+
+/// Why a [`BrowserProfile::blocked`] profile cannot be read, and how to fix it.
+/// macOS files the grant under whoever launched us: ytmfast.app, or the terminal.
+pub fn privacy_blocked_error(browser: &str) -> String {
+    let bundled = std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains(".app/Contents/MacOS/"));
+    let app = if bundled { "ytmfast" } else { "your terminal app" };
+    let b = mac_app_name(browser);
+    format!(
+        "macOS blocked {app} from reading {b}'s data. In System Settings, open Privacy & Security, \
+         then Files & Folders, and turn on {b} under {app}. Then scan again."
+    )
+}
+
+/// System Settings › Privacy & Security › Files & Folders.
+pub const FILES_AND_FOLDERS_URL: &str = "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders";
+
 /// Sorted subdirs of `root`; empty when it is missing or unreadable.
 fn subdirs(root: &Path) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::fs::read_dir(root)
@@ -82,8 +116,9 @@ fn chromium_profiles(browser: &'static str, display: &str, root: &Path) -> Vec<B
     let cache = &info["profile"]["info_cache"];
     subdirs(root)
         .into_iter()
-        .filter(|p| p.join("Cookies").is_file() || p.join("Network/Cookies").is_file())
         .filter_map(|p| {
+            let db = ["Network/Cookies", "Cookies"].iter().map(|rel| p.join(rel)).find(|f| f.is_file())?;
+            let blocked = denied(std::fs::File::open(db));
             let dir = p.file_name()?.to_str()?.to_string();
             if dir == "System Profile" || dir == "Guest Profile" {
                 return None;
@@ -94,7 +129,7 @@ fn chromium_profiles(browser: &'static str, display: &str, root: &Path) -> Vec<B
                 Some(email) => format!("{display} · {name} ({email})"),
                 None => format!("{display} · {name}"),
             };
-            Some(BrowserProfile { browser, profile: Some(p), label })
+            Some(BrowserProfile { browser, profile: Some(p), label, blocked })
         })
         .collect()
 }
@@ -106,17 +141,17 @@ fn firefox_profiles(root: &Path) -> Vec<BrowserProfile> {
         .into_iter()
         .filter(|p| p.join("cookies.sqlite").is_file())
         .filter_map(|p| {
+            let blocked = denied(std::fs::File::open(p.join("cookies.sqlite")));
             let dir = p.file_name()?.to_str()?;
             let name = dir.split_once('.').map_or(dir, |(_, n)| n).to_string();
-            Some(BrowserProfile { browser: "firefox", profile: Some(p), label: format!("Firefox · {name}") })
+            Some(BrowserProfile { browser: "firefox", profile: Some(p), label: format!("Firefox · {name}"), blocked })
         })
         .collect()
 }
 
 /// `found`, or, when the browser dir exists but no profile could be listed
-/// (e.g. macOS privacy blocks reading it), one profile-less entry so yt-dlp
-/// still tries it and its error reaches the user instead of the browser
-/// silently vanishing from the scan.
+/// (e.g. macOS privacy blocks reading it), one profile-less entry so the
+/// browser shows up with a reason instead of silently vanishing from the scan.
 fn or_whole_browser(
     found: Vec<BrowserProfile>,
     root: &Path,
@@ -124,7 +159,8 @@ fn or_whole_browser(
     display: &str,
 ) -> Vec<BrowserProfile> {
     if found.is_empty() && std::fs::symlink_metadata(root).is_ok() {
-        vec![BrowserProfile { browser, profile: None, label: display.to_string() }]
+        let blocked = denied(std::fs::read_dir(root));
+        vec![BrowserProfile { browser, profile: None, label: display.to_string(), blocked }]
     } else {
         found
     }
@@ -149,7 +185,7 @@ pub fn scan_profiles() -> Vec<BrowserProfile> {
     // Safari's jar sits in a sandboxed container we cannot even stat without
     // Full Disk Access; always offer it and let yt-dlp report the failure.
     if cfg!(target_os = "macos") {
-        out.push(BrowserProfile { browser: "safari", profile: None, label: "Safari".to_string() });
+        out.push(BrowserProfile { browser: "safari", profile: None, label: "Safari".to_string(), blocked: false });
     }
     out
 }
@@ -269,7 +305,7 @@ pub fn import_error(stderr: &str) -> String {
         .map(str::trim)
         .find(|l| {
             (l.starts_with("WARNING:") || l.starts_with("ERROR:") || l.contains("could not be decrypted"))
-                && !l.contains("Unsupported URL")
+                && !l.contains("file:// URLs are disabled")
                 && !l.contains("Falling back on generic")
         })
         .map(short_error)
@@ -576,8 +612,14 @@ mod tests {
         std::fs::create_dir_all(&empty).unwrap();
         assert_eq!(
             or_whole_browser(chromium_profiles("brave", "Brave", &empty), &empty, "brave", "Brave"),
-            vec![BrowserProfile { browser: "brave", profile: None, label: "Brave".to_string() }]
+            vec![BrowserProfile { browser: "brave", profile: None, label: "Brave".to_string(), blocked: false }]
         );
+        // Unreadable browser dir: on macOS that is a privacy block.
+        std::fs::set_permissions(&empty, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let blocked = or_whole_browser(Vec::new(), &empty, "brave", "Brave");
+        std::fs::set_permissions(&empty, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(blocked[0].blocked, cfg!(target_os = "macos"));
+        assert!(privacy_blocked_error("brave").contains("turn on Brave Browser under"));
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -592,7 +634,7 @@ mod tests {
             ERROR: Unsupported URL: https://music.youtube.com/\n\
             raise UnsupportedError(url)\n";
         assert_eq!(import_error(stderr), "WARNING: cannot decrypt v11 cookies: no key found");
-        let clean = "Extracted 40 cookies from firefox\nERROR: Unsupported URL: https://music.youtube.com/\n";
+        let clean = "Extracted 40 cookies from firefox\nERROR: file:// URLs are disabled by default in yt-dlp for security reasons.\n";
         assert_eq!(import_error(clean), "not signed in to YouTube");
     }
 
