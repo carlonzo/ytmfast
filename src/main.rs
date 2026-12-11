@@ -303,6 +303,12 @@ fn map_mpris_command(cmd: fastframe_now_playing::Command, current_id: Option<&st
         C::Raise => Some(Action::Raise),
         C::Quit => Some(Action::Quit),
         C::OpenUri(_) => None,
+        // `Command` is `#[non_exhaustive]` as of fastframe 0.19. A later
+        // variant is ignored so a crate bump cannot panic the player.
+        other => {
+            eprintln!("ignoring unsupported media command: {other:?}");
+            None
+        }
     }
 }
 
@@ -1440,6 +1446,12 @@ impl App {
             playback,
             track,
             position: self.player.position(),
+            // How fast audio plays, not whether it is paused (`playback`
+            // already says that). This player has no speed control, so the
+            // rate is always normal. fastframe reports anything that is not
+            // a positive finite number as 1.0, and wants the same rate while
+            // paused so clients keep the speed they will resume at.
+            rate: 1.0,
             volume: Some(self.player.volume() as f64),
             shuffle: Some(self.queue.shuffle),
             repeat: Some(match self.queue.repeat {
