@@ -91,6 +91,7 @@ pub fn draw_sign_in_dialog(ui: &mut egui::Ui, app: &mut App, actions: &mut Vec<A
                 let skipped: Vec<_> = app
                     .sign_in_scan
                     .iter()
+                    .filter(|r| !r.profile.blocked)
                     .filter_map(|r| r.status.as_ref().err().map(|e| (&r.profile.label, e)))
                     .collect();
                 if !skipped.is_empty() {
@@ -111,10 +112,29 @@ pub fn draw_sign_in_dialog(ui: &mut egui::Ui, app: &mut App, actions: &mut Vec<A
                         }
                     });
                 }
-                ui.add_space(4.0);
-                if ui.add_enabled(!app.sign_in_busy, egui::Button::new("Scan again")).clicked() {
-                    actions.push(Action::ScanBrowsers);
+                let blocked: Vec<_> = app
+                    .sign_in_scan
+                    .iter()
+                    .filter(|r| r.profile.blocked)
+                    .filter_map(|r| r.status.as_ref().err())
+                    .collect();
+                for err in &blocked {
+                    ui.add_space(4.0);
+                    ui.label(
+                        egui::RichText::new(*err)
+                            .color(egui::Color32::from_rgb(0xFF, 0x80, 0x80))
+                            .size(13.0),
+                    );
                 }
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    if ui.add_enabled(!app.sign_in_busy, egui::Button::new("Scan again")).clicked() {
+                        actions.push(Action::ScanBrowsers);
+                    }
+                    if !blocked.is_empty() && ui.button("Open System Settings").clicked() {
+                        let _ = std::process::Command::new("open").arg(crate::auth::FILES_AND_FOLDERS_URL).spawn();
+                    }
+                });
             }
 
             ui.add_space(12.0);

@@ -686,6 +686,9 @@ async fn stage_cookie_db(p: &crate::auth::BrowserProfile, cookie_file: &Path) ->
 /// with the GNOME keyring: yt-dlp only auto-detects it on GNOME/KDE, elsewhere
 /// (Hyprland, sway...) it assumes none and cannot decrypt.
 async fn import_profile(p: &crate::auth::BrowserProfile, cookie_file: &Path) -> Result<String, String> {
+    if p.blocked {
+        return Err(crate::auth::privacy_blocked_error(p.browser));
+    }
     let tmp = crate::auth::download_cookie_path(
         cookie_file,
         std::process::id(),
