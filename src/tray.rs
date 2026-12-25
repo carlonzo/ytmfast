@@ -102,7 +102,7 @@ impl ksni::Tray for Tray {
         self.icons.clone()
     }
 
-    fn activate(&mut self, _x: i32, _y: i32) {
+    fn activate(&mut self, _x: i32, _y: i32, _xdg_token: Option<String>) {
         self.send(Remote::Show);
     }
 
@@ -111,7 +111,7 @@ impl ksni::Tray for Tray {
         let item = |label: &str, remote: fn() -> Remote| -> ksni::MenuItem<Self> {
             StandardItem {
                 label: label.into(),
-                activate: Box::new(move |tray: &mut Self| tray.send(remote())),
+                activate: Box::new(move |tray: &mut Self, _xdg_token| tray.send(remote())),
                 ..Default::default()
             }
             .into()
