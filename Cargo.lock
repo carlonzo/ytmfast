@@ -1511,8 +1511,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-desktop"
-version = "0.20.0"
-source = "git+https://github.com/crmne/fastframe?tag=v0.20.0#f142683166d072838277c8502e83786d492c00b2"
+version = "0.21.0"
+source = "git+https://github.com/crmne/fastframe?tag=v0.21.0#120848a0d656e4f2876699fab1437411d8c3cd71"
 dependencies = [
  "zbus 5.19.0",
 ]
@@ -1526,8 +1526,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-now-playing"
-version = "0.20.0"
-source = "git+https://github.com/crmne/fastframe?tag=v0.20.0#f142683166d072838277c8502e83786d492c00b2"
+version = "0.21.0"
+source = "git+https://github.com/crmne/fastframe?tag=v0.21.0#120848a0d656e4f2876699fab1437411d8c3cd71"
 dependencies = [
  "fastframe-desktop",
  "log",
@@ -2620,15 +2620,15 @@ dependencies = [
 
 [[package]]
 name = "mpris-server"
-version = "0.11.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b8bd72df87f89d5c791fa8a8155fce408596ae20c34fefce84c17168c5d304a"
+checksum = "70cf358e9a9516cc35ed40eebd56cbe80f5190a7a2b3cd0c2d358c86b879132b"
 dependencies = [
  "async-channel",
  "futures-channel",
  "serde",
  "trait-variant",
- "zbus 6.3.0",
+ "zbus 5.19.0",
 ]
 
 [[package]]
@@ -6097,6 +6097,7 @@ dependencies = [
  "rustix 1.1.5",
  "serde",
  "serde_repr",
+ "tokio",
  "tracing",
  "uds_windows",
  "uuid",
@@ -6125,7 +6126,6 @@ dependencies = [
  "serde_repr",
  "socket2",
  "tokio",
- "tracing",
  "uds_windows",
  "uuid",
  "windows-sys 0.61.2",
@@ -6332,10 +6332,6 @@ checksum = "ac67096b97c00742108c4674db6bb6178adb78c4b66a506b0e4a7a9593aa5d9e"
 dependencies = [
  "futures-core",
  "futures-io",
- "rustix 1.1.5",
- "socket2",
- "tracing",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
